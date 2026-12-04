@@ -1,18 +1,24 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 
-import { CategorySummary, ExpensesTable } from '@my-app/ui-library'
+import { CategorySummary } from '@my-app/ui-library'
 
+import { ExpenseForm } from './components/ExpenseForm'
+import { ProfileForm } from './components/ProfileForm'
+import { daysAgo, loadExpenses, loadProfile, localDate, saveExpenses, saveStoredProfile } from './data/storage'
+import { categories } from './models/categories'
+import { CategoriesPage } from './pages/CategoriesPage'
+import { ExpensesPage } from './pages/ExpensesPage'
 import { MonthlyReport } from './pages/MonthlyReport'
+import { ProfilePage } from './pages/ProfilePage'
 
+import type { ExpenseDraft, Profile } from './models/expense'
 import type { Expense } from '@my-app/ui-library'
 
 import './App.css'
 import './Forms.css'
 import '@my-app/ui-library/style.css'
 
-type Profile = { name: string; monthlyBudget: number }
-type ExpenseDraft = Omit<Expense, 'id'>
 type Period = 'week' | 'month' | 'all'
 type Route = '/' | '/expenses' | '/categories' | '/reports' | '/profile'
 
@@ -20,60 +26,6 @@ const routes: Route[] = ['/', '/expenses', '/categories', '/reports', '/profile'
 
 function currentRoute(): Route | 'missing' {
   return routes.find((route) => route === window.location.pathname) ?? 'missing'
-}
-
-const expenseKey = 'student-1-lab4-expenses'
-const profileKey = 'student-1-lab4-profile'
-const categories = ['Продукты', 'Транспорт', 'Кафе', 'Подписки', 'Дом', 'Здоровье', 'Другое', 'Разное']
-const defaultProfile: Profile = { name: 'Александр', monthlyBudget: 30000 }
-
-function localDate(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-}
-
-function daysAgo(days: number): string {
-  const date = new Date()
-
-  date.setDate(date.getDate() - days)
-
-  return localDate(date)
-}
-
-const initialExpenses: Expense[] = [
-  { id: 'e1', date: daysAgo(1), category: 'Продукты', amount: 2450, comment: 'Закупка на неделю' },
-  { id: 'e2', date: daysAgo(2), category: 'Транспорт', amount: 680, comment: 'Проездной' },
-  { id: 'e3', date: daysAgo(4), category: 'Кафе', amount: 1250, comment: 'Обед с друзьями' },
-  { id: 'e4', date: daysAgo(7), category: 'Продукты', amount: 1830, comment: 'Магазин у дома' },
-  { id: 'e5', date: daysAgo(10), category: 'Подписки', amount: 499, comment: 'Музыка' },
-  { id: 'e6', date: daysAgo(13), category: 'Транспорт', amount: 320, comment: 'Такси' },
-  { id: 'e7', date: daysAgo(17), category: 'Дом', amount: 3200, comment: 'Лампочки и мелочи' },
-]
-
-function loadExpenses(): Expense[] {
-  try {
-    const saved = localStorage.getItem(expenseKey)
-
-    if (!saved) return initialExpenses
-    const parsed: unknown = JSON.parse(saved)
-
-    if (Array.isArray(parsed) && parsed.every((item) => typeof item.id === 'string' && typeof item.date === 'string' && typeof item.category === 'string' && typeof item.amount === 'number' && Number.isFinite(item.amount) && typeof item.comment === 'string')) return parsed as Expense[]
-  } catch { /* Invalid browser data falls back to examples. */ }
-
-  return initialExpenses
-}
-
-function loadProfile(): Profile {
-  try {
-    const saved = localStorage.getItem(profileKey)
-
-    if (saved) {
-      const parsed: unknown = JSON.parse(saved)
-
-      if (parsed && typeof parsed === 'object' && 'name' in parsed && 'monthlyBudget' in parsed && typeof parsed.name === 'string' && typeof parsed.monthlyBudget === 'number' && Number.isFinite(parsed.monthlyBudget)) return { name: parsed.name, monthlyBudget: parsed.monthlyBudget }
-    }
-  } catch { /* Invalid browser data falls back to defaults. */ }
-
-  return defaultProfile
 }
 
 function App() {
@@ -86,8 +38,8 @@ function App() {
   const [profileDraft, setProfileDraft] = useState<Profile | null>(null)
   const [deleting, setDeleting] = useState<Expense | null>(null)
 
-  useEffect(() => { localStorage.setItem(expenseKey, JSON.stringify(expenses)) }, [expenses])
-  useEffect(() => { localStorage.setItem(profileKey, JSON.stringify(profile)) }, [profile])
+  useEffect(() => { saveExpenses(expenses) }, [expenses])
+  useEffect(() => { saveStoredProfile(profile) }, [profile])
   useEffect(() => {
     const onPopState = () => setRoute(currentRoute())
 
@@ -173,16 +125,16 @@ function App() {
             <aside className="panel summary-panel"><CategorySummary items={categoryTotals} month={month} /></aside>
           </div>
         </>}
-        {route === '/expenses' && <section className="panel route-panel"><div className="route-heading"><div><p className="eyebrow">ИСТОРИЯ ОПЕРАЦИЙ</p><h1>Расходы</h1><p>Фильтруйте, сортируйте и редактируйте свои записи.</p></div><button className="add-button" type="button" onClick={openAdd}>＋ Добавить расход</button></div><ExpensesTable expenses={expenses} onEdit={openEdit} onDelete={setDeleting} /></section>}
-        {route === '/categories' && <section className="panel route-panel"><div className="route-heading"><div><p className="eyebrow">СТРУКТУРА РАСХОДОВ</p><h1>Категории</h1><p>Распределение трат за текущий месяц.</p></div></div><CategorySummary items={categoryTotals} month={month} /></section>}
+        {route === '/expenses' && <ExpensesPage expenses={expenses} onAdd={openAdd} onEdit={openEdit} onDelete={setDeleting} />}
+        {route === '/categories' && <CategoriesPage items={categoryTotals} month={month} />}
         {route === '/reports' && <MonthlyReport expenses={expenses} />}
-        {route === '/profile' && <section className="panel route-panel"><div className="route-heading"><div><p className="eyebrow">ЛИЧНЫЕ НАСТРОЙКИ</p><h1>Профиль</h1><p>Имя и месячный бюджет хранятся в этом браузере.</p></div></div><div className="profile-card"><span className="avatar">{profile.name[0]?.toUpperCase()}</span><div><strong>{profile.name}</strong><p>Бюджет: {profile.monthlyBudget.toLocaleString('ru-RU')} ₽ в месяц</p></div><button className="add-button" type="button" onClick={() => setProfileDraft({ ...profile })}>Изменить</button></div></section>}
+        {route === '/profile' && <ProfilePage profile={profile} onEdit={() => setProfileDraft({ ...profile })} />}
         {route === 'missing' && <section className="panel route-panel"><h1>Страница не найдена</h1><p>Выберите раздел в меню слева.</p></section>}
         <footer className="footer">Кошелёк · личные финансы <span>Изменения сохраняются в этом браузере</span></footer>
       </main>
 
-      {expenseDraft && <div className="modal-backdrop" role="presentation"><div className="modal" role="dialog" aria-modal="true" aria-labelledby="expense-dialog-title"><div className="modal__heading"><h2 id="expense-dialog-title">{editing ? 'Изменить расход' : 'Добавить расход'}</h2><button className="modal__close" type="button" onClick={() => setExpenseDraft(null)} aria-label="Закрыть">×</button></div><form onSubmit={saveExpense} className="modal__form"><label>Дата<input type="date" required value={expenseDraft.date} onChange={(event) => setExpenseDraft({ ...expenseDraft, date: event.target.value })} /></label><label>Категория<select value={expenseDraft.category} onChange={(event) => setExpenseDraft({ ...expenseDraft, category: event.target.value })}>{[...new Set([...categories, ...expenses.map((item) => item.category)])].map((item) => <option key={item} value={item}>{item}</option>)}</select></label><label>Сумма, ₽<input type="number" min="0.01" step="0.01" required value={expenseDraft.amount || ''} onChange={(event) => setExpenseDraft({ ...expenseDraft, amount: Number(event.target.value) })} /></label><label>Комментарий<input type="text" maxLength={120} value={expenseDraft.comment} onChange={(event) => setExpenseDraft({ ...expenseDraft, comment: event.target.value })} placeholder="Например, продукты на неделю" /></label><div className="modal__actions"><button className="button-secondary" type="button" onClick={() => setExpenseDraft(null)}>Отмена</button><button className="add-button" type="submit">Сохранить расход</button></div></form></div></div>}
-      {profileDraft && <div className="modal-backdrop" role="presentation"><div className="modal" role="dialog" aria-modal="true" aria-labelledby="profile-dialog-title"><div className="modal__heading"><h2 id="profile-dialog-title">Настроить профиль</h2><button className="modal__close" type="button" onClick={() => setProfileDraft(null)} aria-label="Закрыть">×</button></div><form onSubmit={saveProfile} className="modal__form"><label>Имя<input type="text" required maxLength={40} value={profileDraft.name} onChange={(event) => setProfileDraft({ ...profileDraft, name: event.target.value })} /></label><label>Бюджет на месяц, ₽<input type="number" min="0" step="0.01" required value={profileDraft.monthlyBudget} onChange={(event) => setProfileDraft({ ...profileDraft, monthlyBudget: Number(event.target.value) })} /></label><p className="modal__hint">Настройки сохраняются только в этом браузере.</p><div className="modal__actions"><button className="button-secondary" type="button" onClick={() => setProfileDraft(null)}>Отмена</button><button className="add-button" type="submit">Сохранить профиль</button></div></form></div></div>}
+      {expenseDraft && <ExpenseForm expenseDraft={expenseDraft} editing={editing} expenses={expenses} setExpenseDraft={setExpenseDraft} saveExpense={saveExpense} />}
+      {profileDraft && <ProfileForm profileDraft={profileDraft} setProfileDraft={setProfileDraft} saveProfile={saveProfile} />}
       {deleting && <div className="modal-backdrop" role="presentation"><div className="modal modal--small" role="alertdialog" aria-modal="true" aria-labelledby="delete-dialog-title"><div className="modal__heading"><h2 id="delete-dialog-title">Удалить расход?</h2></div><p>«{deleting.comment || deleting.category}» — {deleting.amount.toLocaleString('ru-RU')} ₽. Это действие нельзя отменить.</p><div className="modal__actions"><button className="button-secondary" type="button" onClick={() => setDeleting(null)}>Отмена</button><button className="button-danger" type="button" onClick={deleteExpense}>Удалить</button></div></div></div>}
     </div>
   )

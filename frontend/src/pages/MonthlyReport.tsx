@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
 
+import { calculateMonthlyReport } from '../models/monthlyReport'
+
 import type { Expense } from '@my-app/ui-library'
 
 interface MonthlyReportProps {
@@ -13,13 +15,7 @@ export function MonthlyReport({ expenses }: MonthlyReportProps) {
 
     return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
   })
-  const monthlyExpenses = expenses.filter((expense) => expense.date.startsWith(month))
-  const total = monthlyExpenses.reduce((sum, expense) => sum + expense.amount, 0)
-  const totals = Object.entries(monthlyExpenses.reduce<Record<string, number>>((result, expense) => {
-    result[expense.category] = (result[expense.category] ?? 0) + expense.amount
-
-    return result
-  }, {})).sort((left, right) => right[1] - left[1])
+  const { monthlyExpenses, total, totals } = calculateMonthlyReport(expenses, month)
   const label = new Date(`${month}-01T00:00:00`).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' })
 
   return (

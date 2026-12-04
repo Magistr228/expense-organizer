@@ -43,4 +43,19 @@ describe('Expense organizer', () => {
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Удалить' }))
     expect(screen.queryByText('Новый расход')).not.toBeInTheDocument()
   })
+
+  test('сохраняет расход и показывает его в месячном отчёте после повторного открытия', () => {
+    const { unmount } = render(<App />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Добавить расход/ }))
+    fireEvent.change(screen.getByLabelText('Сумма, ₽'), { target: { value: '750' } })
+    fireEvent.change(screen.getByLabelText('Комментарий'), { target: { value: 'Покупка для отчёта' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Сохранить расход' }))
+    unmount()
+    render(<App />)
+    expect(screen.getByText('Покупка для отчёта')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('link', { name: /Отчёты/ }))
+    expect(screen.getByRole('heading', { name: 'Месячный отчёт' })).toBeInTheDocument()
+    expect(screen.getByText('Продукты')).toBeInTheDocument()
+  })
 })

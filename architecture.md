@@ -6,7 +6,7 @@
 
 Репозиторий содержит два самостоятельных проекта:
 
-- `frontend/` — приложение React. `src/App.tsx` содержит общую оболочку, маршруты, состояние расходов и профиля, формы добавления и редактирования. `src/pages/MonthlyReport.tsx` строит месячную сводку и диаграммы. `src/App.css`, `src/Forms.css`, `src/index.css` задают оформление. `src/main.tsx` — точка входа. `src/App.test.tsx` — интеграционные тесты. Файлы `vite.config.ts`, `jest.config.ts`, `eslint.config.js`, `tsconfig*.json` — настройки инструментов.
+- `frontend/` — приложение React. `src/App.tsx` содержит общую оболочку, маршруты и состояние приложения. `src/pages/` содержит страницы расходов, категорий, профиля и месячного отчёта. `src/components/` содержит формы расхода и профиля. `src/models/expense.ts` описывает модели расхода и профиля, `src/models/categories.ts` — список категорий, `src/models/monthlyReport.ts` — расчёт месячного отчёта. `src/data/storage.ts` загружает и сохраняет данные в localStorage. `src/pages/MonthlyReport.tsx` строит месячную сводку и диаграммы. `src/App.css`, `src/Forms.css`, `src/index.css` задают оформление. `src/main.tsx` — точка входа. `src/App.test.tsx` — интеграционные тесты. Файлы `vite.config.ts`, `jest.config.ts`, `eslint.config.js`, `tsconfig*.json` — настройки инструментов.
 - `ui-library/` — библиотека повторно используемых компонентов. `src/ExpensesTable/` содержит таблицу с фильтрацией и сортировкой; `src/CategorySummary/` — сводку по категориям и полосовые диаграммы. В каждой папке находятся компонент, стили и тесты. `src/index.ts` экспортирует публичный API; остальные файлы в корне настраивают сборку, тесты и линтер.
 - `screenshots/` — изображения примеров работы для README. `architecture.md`, `mvp.md`, `README.md` — документация в корне.
 
